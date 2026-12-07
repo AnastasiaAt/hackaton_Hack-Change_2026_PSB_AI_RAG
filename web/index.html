@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Юридический ИИ-ассистент по документам кейса ПСБ">
+  <title>ПСБ · Юридический ИИ-ассистент</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail" id="chat-sidebar" aria-label="Разделы">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><strong>ПСБ</strong></div>
+      <div class="nav">
+        <button class="nav-button active" id="chat-nav" type="button"><span class="ico" data-icon="chat"></span><span>Ассистент</span></button>
+        <button class="nav-button" id="library-nav" type="button"><span class="ico" data-icon="folder"></span><span>База документов</span></button>
+      </div>
+      <button class="new-chat" id="reset" type="button"><span class="ico" data-icon="plus"></span><span>Новый чат</span></button>
+      <details class="chat-history" id="chat-history" open>
+        <summary>Мои чаты</summary>
+        <div class="chat-list" id="chat-list"></div>
+        <p class="history-notice" id="history-notice" hidden></p>
+      </details>
+      <div class="sidebar-divider" id="sidebar-divider" role="separator" aria-orientation="vertical" aria-label="Ширина боковой панели" aria-controls="chat-sidebar" title="Перетащите границу. Двойной щелчок вернёт исходную ширину" tabindex="0">
+        <span class="ico" data-icon="resize"></span>
+      </div>
+    </aside>
+    <main>
+      <header class="top">
+        <div class="top-leading">
+          <button class="icon-button" id="show-sidebar" type="button" aria-controls="chat-sidebar" aria-label="Показать боковую панель" title="Показать боковую панель" hidden><span class="ico" data-icon="sidebar"></span></button>
+          <span class="top-title">Юридический ИИ-ассистент</span>
+        </div>
+        <div class="top-tools">
+          <span class="mode" id="mode" hidden><span></span><span id="mode-label"></span></span>
+          <details class="chat-tools" id="chat-tools" hidden>
+            <summary aria-label="Действия с чатом" title="Действия с чатом">⋯</summary>
+            <div class="chat-tool-list">
+              <button class="button chat-menu-item" id="pin-chat" type="button"><span class="ico" data-icon="pin"></span><span id="pin-chat-label">Закрепить</span></button>
+              <button class="button chat-menu-item" id="clear-chat" type="button"><span class="ico" data-icon="brush"></span><span>Очистить</span></button>
+              <button class="button chat-menu-item danger-text" id="delete-chat" type="button"><span class="ico" data-icon="trash"></span><span>Удалить</span></button>
+            </div>
+          </details>
+        </div>
+      </header>
+      <div class="workspace" id="workspace">
+        <section class="conversation" aria-label="Чат">
+          <div class="scroll" id="scroll">
+            <div class="inner">
+              <section id="welcome">
+                <div class="hero">
+                  <div class="hero-copy">
+                    <div class="hero-label"><span></span> ВАШ ПОМОЩНИК</div>
+                    <h1>Ответы по документам</h1>
+                    <p>Задайте вопрос по договору, регламенту или норме из базы. Источники можно открыть прямо из ответа.</p>
+                  </div>
+                  <div class="illustration" aria-hidden="true"><div class="plate"></div><div class="paper"><i></i><i></i><i></i><i></i></div><div class="stamp">✓</div></div>
+                </div>
+                <h2 class="example-title">Примеры вопросов</h2>
+                <div class="examples" id="examples"></div>
+              </section>
+              <div class="messages" id="messages" role="log" aria-live="polite"></div>
+            </div>
+          </div>
+          <div class="composer-wrap">
+            <form class="composer" id="composer">
+              <label class="sr-only" for="question">Ваш вопрос</label>
+              <textarea id="question" rows="2" maxlength="4000" placeholder="Задайте свой вопрос" required></textarea>
+              <button class="send" type="submit" id="send" aria-label="Отправить вопрос"><span class="ico" data-icon="arrow-up"></span></button>
+            </form>
+            <div class="composer-note">Enter — отправить · Shift + Enter — новая строка</div>
+          </div>
+        </section>
+        <aside class="drawer" id="drawer" aria-label="Просмотр источников" hidden>
+          <div class="drawer-head"><h2 id="drawer-title">Источники</h2><button class="icon-button" type="button" id="close-drawer" aria-label="Закрыть панель"><span class="ico" data-icon="close"></span></button></div>
+          <div class="drawer-body" id="drawer-body"></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <div class="chat-title-preview" id="chat-title-preview" aria-hidden="true" hidden></div>
+  <dialog class="rename-dialog" id="rename-dialog" aria-labelledby="rename-title">
+    <form id="rename-form">
+      <h2 id="rename-title">Переименовать чат</h2>
+      <label for="chat-name">Название чата</label>
+      <input id="chat-name" maxlength="100" required autocomplete="off">
+      <div class="rename-actions">
+        <button class="button" id="rename-cancel" type="button">Отмена</button>
+        <button class="button rename-save" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="rename-dialog" id="edit-message-dialog" aria-labelledby="edit-message-title">
+    <form id="edit-message-form">
+      <h2 id="edit-message-title">Редактировать сообщение</h2>
+      <label for="edit-message-text">Текст вопроса</label>
+      <textarea id="edit-message-text" rows="4" maxlength="4000" required></textarea>
+      <p class="meta" id="edit-message-note" hidden>Чат заново ответит на этот вопрос. Вопросы и ответы после него будут удалены из этого диалога.</p>
+      <p class="meta" id="edit-message-error" role="alert" hidden></p>
+      <div class="rename-actions">
+        <button class="button" id="edit-message-cancel" type="button">Отмена</button>
+        <button class="button rename-save" id="edit-message-save" type="submit">Сохранить и ответить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="rename-dialog" id="chat-action-dialog" aria-labelledby="chat-action-title" aria-describedby="chat-action-description">
+    <form id="chat-action-form">
+      <h2 id="chat-action-title"></h2>
+      <p id="chat-action-description"></p>
+      <div class="rename-actions">
+        <button class="button" id="chat-action-cancel" type="button" autofocus>Отмена</button>
+        <button class="button danger-button" id="chat-action-confirm" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
